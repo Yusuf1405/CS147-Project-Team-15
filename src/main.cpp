@@ -58,13 +58,13 @@ struct Credentials {
 Credentials creds;
 
 Preferences prefs;
-constexpr const char* NVS_NAMESPACE = "iot-lab5";   // max 15 characters
+constexpr const char* NVS_NAMESPACE = "chillacs-proj";   // max 15 characters
 
 WiFiClientSecure net;          // TLS socket
 PubSubClient mqtt(net);        // MQTT client running on top of the TLS socket
 
-const String TOPIC_TELEMETRY = String("iot/") + TEAM_ID + "/telemetry";
-const String TOPIC_STATUS    = String("iot/") + TEAM_ID + "/status";
+const String TOPIC_TELEMETRY = String("chillacs/") + TEAM_ID + "/telemetry";
+const String TOPIC_STATUS    = String("chillacs/") + TEAM_ID + "/status";
 String clientId;               // "iot-T00-<chip id>", unique per board
 
 Adafruit_BMP280 bmp(&Wire);
@@ -274,10 +274,23 @@ int readPotPercent() {
 bool publishTelemetry() {
   if (!mqtt.connected()) return false;
 
+  int potPct = readPotPercent();
+  float thresholdTempF = 65.0f + (potPct / 100.0f) * 20.0f;
+  float temperatureF = 0.0f;
+  bool fanOn = false;
+  
   char temp[16] = "null", press[16] = "null";   // JSON null if the sensor is missing
   if (bmpOk) {
-    snprintf(temp,  sizeof temp,  "%.2f", bmp.readTemperature());
+    temperatureF = (bmp.readTemperature() * 1.8f) + 32.0f; // Converting the temp to fahrenheit
+    fanOn = temperatureF > thresholdTempF;                  // Determing if we've hit our temperature threshold
+    snprintf(temp,  sizeof temp,  "%.2f", temperatureF); // Printing the fahrenheit temp
     snprintf(press, sizeof press, "%.2f", bmp.readPressure() / 100.0f);
+  }
+
+  // We need to make the fan state json compatible
+  const char* currentFanState = "false";
+  if (fanOn) {
+    currentFanState = "true";
   }
 
   // TODO 6 (part 2): format the JSON payload into buf with snprintf, e.g.
@@ -285,9 +298,8 @@ bool publishTelemetry() {
   //   (temp and press are already strings; use readPotPercent(), WiFi.RSSI(), millis()/1000,
   //    and ++seqNo). Then publish it to TOPIC_TELEMETRY, NOT retained, and return the result.
   char buf[192];
-  const char* jsonString = "{\"seq\":%lu,\"temp_c\":%s,\"press_hpa\":%s,\"pot_pct\":%d,\"rssi\":%d,\"uptime_s\":%lu}";
-  snprintf(buf, sizeof(buf), jsonString, ++seqNo, temp, press, readPotPercent(), WiFi.RSSI(), millis() / 1000);
-  // add safety check maybe
+  const char* jsonString = "{\"seq\":%lu,\"temp_f\":%s,\"target_f\":%.1f,\"fan_on\":%s,\"press_hpa\":%s,\"pot_pct\":%d,\"rssi\":%d,\"uptime_s\":%lu}";
+  snprintf(buf, sizeof(buf), jsonString, ++seqNo, temp, thresholdTempF, currentFanState, press, potPct, WiFi.RSSI(), millis() / 1000);
 
   return mqtt.publish(TOPIC_TELEMETRY.c_str(), buf, false);
 }
@@ -348,12 +360,15 @@ void pollConsole() {
 // ============================================================================================
 
 void setup() {
-  iotStartSerial("Lab 5: Cloud Communication");
+  iotStartSerial("Chillacs: Personal Desk Cooler");
   iotInitI2C();
   iotInitSPI();
   iotInitDisplay();
   pinMode(IoTPins::POT_ADC, INPUT);
-
+  pinMode(IoTPins::LED_1, OUTPUT);  // Setting up the red led, which tells us when the threshold has been reached.
+                                    // Basically, it tells you, it's too hot inside.
+  pinMode(IoTPins::LED_3, OUTPUT);  // Setting up the green led, which tells us the threshold has not been reached
+                                    // Basically, it tells you, it's cool enough inside.
   bmpOk = bmp.begin(IoTPins::BMP280_ADDR);
   Serial.println(bmpOk ? "BMP280 OK at 0x76" : "BMP280 not found (temp/pressure will be null)");
 
@@ -364,7 +379,7 @@ void setup() {
 
   // Startup window: 3 s to type PROVISION or FORGET.
   Serial.println("Type PROVISION (new credentials) or FORGET (erase) within 3 s...");
-  iotDisplayLines("Lab 5 cloud", "PROVISION/FORGET?", "(3 s, Serial)");
+  iotDisplayLines("ChillAcs cloud", "PROVISION/FORGET?", "(3 s, Serial)");
   String cmd = iotReadLine(3000);
   cmd.toUpperCase();
   if (cmd == "FORGET") forgetCredentials();
@@ -372,7 +387,7 @@ void setup() {
   bool haveCreds = loadCredentials();
   if (cmd == "PROVISION" || !haveCreds) {
     if (!haveCreds) Serial.println("No credentials in NVS yet.");
-    iotDisplayLines("Lab 5 cloud", "Provisioning:", "use Serial Monitor");
+    iotDisplayLines("ChillAcs", "Provisioning:", "use Serial Monitor");
     runProvisioning();
   } else {
     Serial.println("Credentials loaded from NVS:");
@@ -400,10 +415,45 @@ void loop() {
   static uint32_t lastDraw = 0;
   if (iotEvery(1000, lastDraw)) {
     const bool w = (WiFi.status() == WL_CONNECTED);
-    String t = bmpOk ? String(bmp.readTemperature(), 1) + " C" : String("no BMP280");
-    iotDisplayLines(String("Lab 5  ") + TEAM_ID,
-                    w ? "WiFi " + String((int)WiFi.RSSI()) + " dBm" : String("WiFi: down"),
-                    mqtt.connected() ? String("MQTT: online") : String("MQTT: retrying"),
-                    t + "  sent " + String((unsigned long)pubOk));
+    int potPct = readPotPercent();
+    float thresholdTempF = 65.0f + (potPct / 100.0f) * 20.0f;   // 0-100% knob -> 65.0-85.0 F
+    float temperatureF = 0.0f;
+    bool fanOn = false;
+
+    String wifiString = "WiFi: down";
+    String bmpString = "no BMP280";
+    String fanString = "FAN: OFF (" + String((unsigned long)pubOk) + ")";
+    String mqttString = "";
+
+    if (w) {
+      wifiString = "WiFi " + String((int)WiFi.RSSI()) + "dBm ";
+
+      if (mqtt.connected()) {
+        mqttString += "MQTT: online";
+      }
+      else {
+        mqttString += "MQTT: retrying";
+      }
+    }
+
+    if (bmpOk) {
+      temperatureF = (bmp.readTemperature() * 1.8f) + 32.0f;  // Convert to fahrenheit
+      fanOn = temperatureF > thresholdTempF; // Updates if temperature has reached threshold
+
+      // Shows the current temperature and threshold just to make sure everything is set up properly
+      bmpString = "T: " + String(temperatureF, 1) + "F TH:" + String(thresholdTempF, 1) + "F";
+    }
+
+    if (fanOn) {
+      digitalWrite(IoTPins::LED_1, HIGH);  // Turns the red led on, indicating it's too hot
+      digitalWrite(IoTPins::LED_3, LOW);   // Turns the green led off, indicating it's no longer cool enough
+      fanString = "FAN: ON  (" + String((unsigned long)pubOk) + ")";
+    }
+    else {
+      digitalWrite(IoTPins::LED_1, LOW);   // Turns the red led off, indicating it's cooled down
+      digitalWrite(IoTPins::LED_3, HIGH);  // Turns the green led on, indicating it's cool enough
+    }
+
+    iotDisplayLines(wifiString, mqttString, bmpString, fanString);
   }
 }
