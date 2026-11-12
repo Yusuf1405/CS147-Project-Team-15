@@ -45,8 +45,7 @@ constexpr uint32_t BACKOFF_MAX_MS   = 30000;   // ... doubling up to 30 s
 // Room temp only really changes every couple minutes, so setting the period to a minute
 // would eliminate a bunch of redundant messages showing tiny changes and instead only publish
 // 1,440 messages a day. The 72-hour reliability test would cost 4,320 messages. The dashboard
-// would only need to react every minute for the temperature changes and 22.5 seconds for the offline
-// changes since the broker declares us dead after about 1.5 x our 15 second MQTT_KEEPALIVE_S.
+// would only need to react every minute for the temperature change.
 constexpr uint32_t PERIOD_MS = 60000; 
 
 // ---------------- Globals ----------------
@@ -360,7 +359,7 @@ void pollConsole() {
 // ============================================================================================
 
 void setup() {
-  iotStartSerial("Chillacs: Personal Desk Cooler");
+  iotStartSerial("ChillACS: Personal Desk Cooler");
   iotInitI2C();
   iotInitSPI();
   iotInitDisplay();
@@ -379,7 +378,7 @@ void setup() {
 
   // Startup window: 3 s to type PROVISION or FORGET.
   Serial.println("Type PROVISION (new credentials) or FORGET (erase) within 3 s...");
-  iotDisplayLines("ChillAcs cloud", "PROVISION/FORGET?", "(3 s, Serial)");
+  iotDisplayLines("ChillACS cloud", "PROVISION/FORGET?", "(3 s, Serial)");
   String cmd = iotReadLine(3000);
   cmd.toUpperCase();
   if (cmd == "FORGET") forgetCredentials();
@@ -387,7 +386,7 @@ void setup() {
   bool haveCreds = loadCredentials();
   if (cmd == "PROVISION" || !haveCreds) {
     if (!haveCreds) Serial.println("No credentials in NVS yet.");
-    iotDisplayLines("ChillAcs", "Provisioning:", "use Serial Monitor");
+    iotDisplayLines("ChillACS", "Provisioning:", "use Serial Monitor");
     runProvisioning();
   } else {
     Serial.println("Credentials loaded from NVS:");
