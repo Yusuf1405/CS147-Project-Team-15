@@ -1,334 +1,555 @@
 [
-  {
-    "id": "a5f0c1d2e3b40001",
-    "type": "tab",
-    "label": "Lab 5 cloud dashboard",
-    "disabled": false,
-    "info": "IoT@UCI Lab 5. Device -> HiveMQ Cloud (MQTT over TLS) -> this flow -> Dashboard at http://localhost:1880/dashboard/lab5"
-  },
-  {
-    "id": "a5f0c1d2e3b40010",
-    "type": "ui-base",
-    "name": "IoT@UCI",
-    "path": "/dashboard",
-    "appIcon": "",
-    "includeClientData": true,
-    "acceptsClientConfig": [
-      "ui-notification",
-      "ui-control"
-    ],
-    "showPathInSidebar": false,
-    "headerContent": "page",
-    "navigationStyle": "default",
-    "titleBarStyle": "default",
-    "showReconnectNotification": true,
-    "notificationDisplayTime": 1,
-    "showDisconnectNotification": true,
-    "allowInstall": false
-  },
-  {
-    "id": "a5f0c1d2e3b40011",
-    "type": "ui-theme",
-    "name": "IoT@UCI theme",
-    "colors": {
-      "surface": "#0064a4",
-      "primary": "#0064a4",
-      "bgPage": "#f8fafc",
-      "groupBg": "#ffffff",
-      "groupOutline": "#e2e8f0"
+    {
+        "id": "3c4e7957f8cebf10",
+        "type": "tab",
+        "label": "ChillACS",
+        "disabled": false,
+        "info": "",
+        "env": []
     },
-    "sizes": {
-      "density": "default",
-      "pagePadding": "12px",
-      "groupGap": "12px",
-      "groupBorderRadius": "6px",
-      "widgetGap": "12px"
+    {
+        "id": "163e85d75d082d69",
+        "type": "mqtt in",
+        "z": "3c4e7957f8cebf10",
+        "name": "telemetry",
+        "topic": "chillacs/T15/telemetry",
+        "qos": "1",
+        "datatype": "json",
+        "broker": "a5f0c1d2e3b40020",
+        "nl": false,
+        "rap": true,
+        "rh": 0,
+        "inputs": 0,
+        "x": 170,
+        "y": 240,
+        "wires": [
+            [
+                "027efe37e31f3da2",
+                "2c845cd1909b1554",
+                "e55afaa737783172"
+            ]
+        ]
+    },
+    {
+        "id": "027efe37e31f3da2",
+        "type": "debug",
+        "z": "3c4e7957f8cebf10",
+        "name": "raw telemetry",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "payload",
+        "targetType": "msg",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 390,
+        "y": 240,
+        "wires": []
+    },
+    {
+        "id": "909a5761e7478a06",
+        "type": "mqtt in",
+        "z": "3c4e7957f8cebf10",
+        "name": "status (Last Will)",
+        "topic": "chillacs/T15/status",
+        "qos": "1",
+        "datatype": "utf8",
+        "broker": "a5f0c1d2e3b40020",
+        "nl": false,
+        "rap": true,
+        "rh": 0,
+        "inputs": 0,
+        "x": 170,
+        "y": 440,
+        "wires": [
+            [
+                "f975ca81544c283a",
+                "a0b47a542c59b041"
+            ]
+        ]
+    },
+    {
+        "id": "f975ca81544c283a",
+        "type": "ui-text",
+        "z": "3c4e7957f8cebf10",
+        "group": "886dbbdc98cebabe",
+        "order": 2,
+        "width": 6,
+        "height": 1,
+        "name": "Device status text",
+        "label": "Device status",
+        "format": "{{msg.payload}}",
+        "layout": "row-spread",
+        "style": false,
+        "font": "",
+        "fontSize": 16,
+        "color": "#717171",
+        "wrapText": false,
+        "className": "",
+        "value": "payload",
+        "valueType": "msg",
+        "x": 420,
+        "y": 420,
+        "wires": []
+    },
+    {
+        "id": "d903d29f15dbd43e",
+        "type": "function",
+        "z": "3c4e7957f8cebf10",
+        "name": "offline detector",
+        "func": "// TODO (Node-RED): fire an alert when the device goes offline.\n// msg.payload is \"online\" or \"offline\" (topic chillacs/<TEAM_ID>/status).\n// 1. Remember the previous value with context.get('state') / context.set('state', ...).\n// 2. If the value CHANGED to \"offline\", return { payload: \"ALERT: device offline at <time>\" }.\n//    The notification node shows msg.payload on the dashboard.\n// 3. Otherwise return null (nothing is sent).\n// Optional: also return a message when it changes back to \"online\".\nif (context.get('state') != msg.payload) {\n    context.set('state', msg.payload);\n    if (msg.payload == \"offline\")\n        return { payload: \"ALERT: device offline at \" + String(msg.timestamp) };\n}\nreturn null;\n",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 390,
+        "y": 480,
+        "wires": [
+            [
+                "9c50984705553c8a",
+                "b711e8dee091cc54"
+            ]
+        ]
+    },
+    {
+        "id": "9c50984705553c8a",
+        "type": "ui-notification",
+        "z": "3c4e7957f8cebf10",
+        "ui": "a5f0c1d2e3b40010",
+        "position": "top right",
+        "colorDefault": false,
+        "color": "#c62828",
+        "displayTime": "0",
+        "showCountdown": false,
+        "outputs": 1,
+        "allowDismiss": true,
+        "dismissText": "Dismiss",
+        "allowConfirm": false,
+        "confirmText": "Confirm",
+        "raw": false,
+        "className": "",
+        "name": "Offline alert (stays until dismissed)",
+        "x": 700,
+        "y": 460,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "b711e8dee091cc54",
+        "type": "debug",
+        "z": "3c4e7957f8cebf10",
+        "name": "alerts",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "payload",
+        "targetType": "msg",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 670,
+        "y": 520,
+        "wires": []
+    },
+    {
+        "id": "2c845cd1909b1554",
+        "type": "function",
+        "z": "3c4e7957f8cebf10",
+        "name": "function 3",
+        "func": "msg.topic = \"Temp (F)\";\nmsg.payload = msg.payload.temp_f;\nreturn msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 660,
+        "y": 180,
+        "wires": [
+            [
+                "1a86dca0496f1dde",
+                "fae94e7a12d23e83"
+            ]
+        ]
+    },
+    {
+        "id": "1a86dca0496f1dde",
+        "type": "ui-gauge",
+        "z": "3c4e7957f8cebf10",
+        "name": "",
+        "group": "886dbbdc98cebabe",
+        "order": 1,
+        "value": "payload",
+        "valueType": "msg",
+        "width": 3,
+        "height": 3,
+        "gtype": "gauge-half",
+        "gstyle": "needle",
+        "title": "Temperature",
+        "alwaysShowTitle": false,
+        "floatingTitlePosition": "top-left",
+        "units": "Degrees F",
+        "icon": "",
+        "prefix": "",
+        "suffix": "",
+        "segments": [
+            {
+                "from": "50",
+                "color": "#5cd65c",
+                "text": "",
+                "textType": "label"
+            },
+            {
+                "from": "70",
+                "color": "#ffc800",
+                "text": "",
+                "textType": "label"
+            },
+            {
+                "from": "80",
+                "color": "#ea5353",
+                "text": "",
+                "textType": "label"
+            }
+        ],
+        "min": 50,
+        "max": 100,
+        "sizeThickness": 16,
+        "sizeGap": 4,
+        "sizeKeyThickness": 8,
+        "styleRounded": true,
+        "styleGlow": false,
+        "className": "",
+        "x": 850,
+        "y": 160,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "fae94e7a12d23e83",
+        "type": "ui-chart",
+        "z": "3c4e7957f8cebf10",
+        "group": "09c258143ae0d687",
+        "name": "",
+        "label": "chart",
+        "order": 2,
+        "chartType": "line",
+        "category": "topic",
+        "categoryType": "msg",
+        "xAxisLabel": "",
+        "xAxisProperty": "",
+        "xAxisPropertyType": "timestamp",
+        "xAxisType": "time",
+        "xAxisFormat": "",
+        "xAxisFormatType": "auto",
+        "xmin": "",
+        "xmax": "",
+        "yAxisLabel": "",
+        "yAxisProperty": "payload",
+        "yAxisPropertyType": "msg",
+        "ymin": "",
+        "ymax": "",
+        "bins": 10,
+        "action": "append",
+        "stackSeries": false,
+        "pointShape": "circle",
+        "pointRadius": 4,
+        "showLegend": true,
+        "removeOlder": 1,
+        "removeOlderUnit": "3600",
+        "removeOlderPoints": "",
+        "colors": [
+            "#0095ff",
+            "#ff0000",
+            "#ff7f0e",
+            "#2ca02c",
+            "#a347e1",
+            "#d62728",
+            "#ff9896",
+            "#9467bd",
+            "#c5b0d5"
+        ],
+        "textColor": [
+            "#666666"
+        ],
+        "textColorDefault": true,
+        "gridColor": [
+            "#e5e5e5"
+        ],
+        "gridColorDefault": true,
+        "width": 6,
+        "height": 8,
+        "className": "",
+        "interpolation": "linear",
+        "x": 830,
+        "y": 220,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "e55afaa737783172",
+        "type": "function",
+        "z": "3c4e7957f8cebf10",
+        "name": "function 4",
+        "func": "msg.payload = msg.payload.target_f + \" F\";\nreturn msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 660,
+        "y": 300,
+        "wires": [
+            [
+                "7779ff8513fa4e34"
+            ]
+        ]
+    },
+    {
+        "id": "37c5b59bc5ecaa45",
+        "type": "change",
+        "z": "3c4e7957f8cebf10",
+        "name": "",
+        "rules": [
+            {
+                "t": "set",
+                "p": "timestamp",
+                "pt": "msg",
+                "to": "$fromMillis(timestamp, '[M]/[D]/[Y] [h]:[m01] [P]')",
+                "tot": "jsonata"
+            }
+        ],
+        "action": "",
+        "property": "",
+        "from": "",
+        "to": "",
+        "reg": false,
+        "x": 190,
+        "y": 560,
+        "wires": [
+            [
+                "d903d29f15dbd43e"
+            ]
+        ]
+    },
+    {
+        "id": "a0b47a542c59b041",
+        "type": "change",
+        "z": "3c4e7957f8cebf10",
+        "name": "",
+        "rules": [
+            {
+                "t": "set",
+                "p": "timestamp",
+                "pt": "msg",
+                "to": "",
+                "tot": "date"
+            }
+        ],
+        "action": "",
+        "property": "",
+        "from": "",
+        "to": "",
+        "reg": false,
+        "x": 170,
+        "y": 500,
+        "wires": [
+            [
+                "37c5b59bc5ecaa45"
+            ]
+        ]
+    },
+    {
+        "id": "7779ff8513fa4e34",
+        "type": "ui-text",
+        "z": "3c4e7957f8cebf10",
+        "group": "09c258143ae0d687",
+        "order": 1,
+        "width": 0,
+        "height": 0,
+        "name": "",
+        "label": "Set Threshold",
+        "format": "{{msg.payload}}",
+        "layout": "row-spread",
+        "style": false,
+        "font": "",
+        "fontSize": 16,
+        "color": "#717171",
+        "wrapText": false,
+        "className": "",
+        "value": "payload",
+        "valueType": "msg",
+        "x": 860,
+        "y": 300,
+        "wires": []
+    },
+    {
+        "id": "a5f0c1d2e3b40020",
+        "type": "mqtt-broker",
+        "name": "HiveMQ Cloud",
+        "broker": "na9e96f9.ala.us-east-1.emqxsl.com",
+        "port": "8883",
+        "tls": "a5f0c1d2e3b40021",
+        "clientid": "",
+        "autoConnect": true,
+        "usetls": true,
+        "protocolVersion": "4",
+        "keepalive": "60",
+        "cleansession": true,
+        "autoUnsubscribe": true,
+        "birthTopic": "",
+        "birthQos": "0",
+        "birthRetain": "false",
+        "birthPayload": "",
+        "birthMsg": {},
+        "closeTopic": "",
+        "closeQos": "0",
+        "closeRetain": "false",
+        "closePayload": "",
+        "closeMsg": {},
+        "willTopic": "",
+        "willQos": "0",
+        "willRetain": "false",
+        "willPayload": "",
+        "willMsg": {},
+        "userProps": "",
+        "sessionExpiry": ""
+    },
+    {
+        "id": "886dbbdc98cebabe",
+        "type": "ui-group",
+        "name": "Device T15",
+        "page": "b1d8f873c8f67674",
+        "width": 6,
+        "height": 1,
+        "order": 1,
+        "showTitle": true,
+        "className": "",
+        "visible": "true",
+        "disabled": "false",
+        "groupType": "default",
+        "keepLoaded": false,
+        "tab": ""
+    },
+    {
+        "id": "a5f0c1d2e3b40010",
+        "type": "ui-base",
+        "name": "IoT@UCI",
+        "path": "/dashboard",
+        "appIcon": "",
+        "includeClientData": true,
+        "acceptsClientConfig": [
+            "ui-notification",
+            "ui-control"
+        ],
+        "showPathInSidebar": false,
+        "headerContent": "page",
+        "navigationStyle": "default",
+        "titleBarStyle": "default",
+        "showReconnectNotification": true,
+        "notificationDisplayTime": 1,
+        "showDisconnectNotification": true,
+        "allowInstall": false
+    },
+    {
+        "id": "09c258143ae0d687",
+        "type": "ui-group",
+        "name": "History",
+        "page": "b1d8f873c8f67674",
+        "width": 6,
+        "height": 1,
+        "order": 2,
+        "showTitle": true,
+        "className": "",
+        "visible": "true",
+        "disabled": "false",
+        "groupType": "default",
+        "keepLoaded": false,
+        "tab": ""
+    },
+    {
+        "id": "a5f0c1d2e3b40021",
+        "type": "tls-config",
+        "name": "Verify broker (system CAs)",
+        "cert": "",
+        "key": "",
+        "ca": "",
+        "certname": "",
+        "keyname": "",
+        "caname": "",
+        "servername": "",
+        "verifyservercert": true,
+        "alpnprotocol": ""
+    },
+    {
+        "id": "b1d8f873c8f67674",
+        "type": "ui-page",
+        "name": "ChillACS",
+        "ui": "a5f0c1d2e3b40010",
+        "path": "/chillacs",
+        "icon": "home",
+        "layout": "grid",
+        "theme": "a5f0c1d2e3b40011",
+        "breakpoints": [
+            {
+                "name": "Default",
+                "px": "0",
+                "cols": "3"
+            },
+            {
+                "name": "Tablet",
+                "px": "576",
+                "cols": "6"
+            },
+            {
+                "name": "Small Desktop",
+                "px": "768",
+                "cols": "9"
+            },
+            {
+                "name": "Desktop",
+                "px": "1024",
+                "cols": "12"
+            }
+        ],
+        "tabs": [],
+        "order": 2,
+        "className": "",
+        "visible": "true",
+        "disabled": "false"
+    },
+    {
+        "id": "a5f0c1d2e3b40011",
+        "type": "ui-theme",
+        "name": "IoT@UCI theme",
+        "colors": {
+            "surface": "#0064a4",
+            "primary": "#0064a4",
+            "bgPage": "#f8fafc",
+            "groupBg": "#ffffff",
+            "groupOutline": "#e2e8f0"
+        },
+        "sizes": {
+            "density": "default",
+            "pagePadding": "12px",
+            "groupGap": "12px",
+            "groupBorderRadius": "6px",
+            "widgetGap": "12px"
+        }
+    },
+    {
+        "id": "28da0665d6b0f132",
+        "type": "global-config",
+        "env": [],
+        "modules": {
+            "@flowfuse/node-red-dashboard": "1.36.1"
+        }
     }
-  },
-  {
-    "id": "a5f0c1d2e3b40012",
-    "type": "ui-page",
-    "name": "Lab 5",
-    "ui": "a5f0c1d2e3b40010",
-    "path": "/lab5",
-    "icon": "cloud",
-    "layout": "grid",
-    "theme": "a5f0c1d2e3b40011",
-    "breakpoints": [
-      {
-        "name": "Default",
-        "px": 0,
-        "cols": 3
-      },
-      {
-        "name": "Tablet",
-        "px": 576,
-        "cols": 6
-      },
-      {
-        "name": "Small Desktop",
-        "px": 768,
-        "cols": 9
-      },
-      {
-        "name": "Desktop",
-        "px": 1024,
-        "cols": 12
-      }
-    ],
-    "order": 1,
-    "className": "",
-    "visible": "true",
-    "disabled": "false"
-  },
-  {
-    "id": "a5f0c1d2e3b40013",
-    "type": "ui-group",
-    "name": "Device T15",
-    "page": "a5f0c1d2e3b40012",
-    "width": 6,
-    "height": 1,
-    "order": 1,
-    "showTitle": true,
-    "className": "",
-    "visible": "true",
-    "disabled": "false",
-    "groupType": "default"
-  },
-  {
-    "id": "a5f0c1d2e3b40014",
-    "type": "ui-group",
-    "name": "History",
-    "page": "a5f0c1d2e3b40012",
-    "width": 6,
-    "height": 1,
-    "order": 2,
-    "showTitle": true,
-    "className": "",
-    "visible": "true",
-    "disabled": "false",
-    "groupType": "default"
-  },
-  {
-    "id": "a5f0c1d2e3b40021",
-    "type": "tls-config",
-    "name": "Verify broker (system CAs)",
-    "cert": "",
-    "key": "",
-    "ca": "",
-    "certname": "",
-    "keyname": "",
-    "caname": "",
-    "servername": "",
-    "verifyservercert": true,
-    "alpnprotocol": ""
-  },
-  {
-    "id": "a5f0c1d2e3b40020",
-    "type": "mqtt-broker",
-    "name": "HiveMQ Cloud",
-    "broker": "YOUR-CLUSTER-ID.s1.eu.hivemq.cloud",
-    "port": "8883",
-    "tls": "a5f0c1d2e3b40021",
-    "clientid": "",
-    "autoConnect": true,
-    "usetls": true,
-    "protocolVersion": "4",
-    "keepalive": "60",
-    "cleansession": true,
-    "autoUnsubscribe": true,
-    "birthTopic": "",
-    "birthQos": "0",
-    "birthRetain": "false",
-    "birthPayload": "",
-    "birthMsg": {},
-    "closeTopic": "",
-    "closeQos": "0",
-    "closeRetain": "false",
-    "closePayload": "",
-    "closeMsg": {},
-    "willTopic": "",
-    "willQos": "0",
-    "willRetain": "false",
-    "willPayload": "",
-    "willMsg": {},
-    "userProps": "",
-    "sessionExpiry": ""
-  },
-  {
-    "id": "a5f0c1d2e3b40101",
-    "type": "comment",
-    "z": "a5f0c1d2e3b40001",
-    "name": "Before you deploy: read the steps (double-click me)",
-    "info": "1. Replace T15 with your team ID in the two MQTT-in nodes (and in the group name).\n2. Double-click an MQTT-in node, click the pencil next to 'HiveMQ Cloud'.\n   Connection tab: Server = your Cluster URL, Port 8883, 'Use TLS' ticked.\n   Security tab: your HiveMQ username and password.\n3. Deploy. Open http://localhost:1880/dashboard/lab5",
-    "x": 210,
-    "y": 40,
-    "wires": []
-  },
-  {
-    "id": "a5f0c1d2e3b40102",
-    "type": "mqtt in",
-    "z": "a5f0c1d2e3b40001",
-    "name": "telemetry",
-    "topic": "iot/T15/telemetry",
-    "qos": "1",
-    "datatype": "json",
-    "broker": "a5f0c1d2e3b40020",
-    "nl": false,
-    "rap": true,
-    "rh": 0,
-    "inputs": 0,
-    "x": 150,
-    "y": 120,
-    "wires": [
-      [
-        "a5f0c1d2e3b40109"
-      ]
-    ]
-  },
-  {
-    "id": "a5f0c1d2e3b40109",
-    "type": "debug",
-    "z": "a5f0c1d2e3b40001",
-    "name": "raw telemetry",
-    "active": true,
-    "tosidebar": true,
-    "console": false,
-    "tostatus": false,
-    "complete": "payload",
-    "targetType": "msg",
-    "statusVal": "",
-    "statusType": "auto",
-    "x": 370,
-    "y": 120,
-    "wires": []
-  },
-  {
-    "id": "a5f0c1d2e3b40110",
-    "type": "comment",
-    "z": "a5f0c1d2e3b40001",
-    "name": "TODO: telemetry -> gauge + chart",
-    "info": "Add a function (or change) node that takes msg.payload.temp_c and sends it as msg.payload.\nWire it to a ui-gauge (group 'Device') and a ui-chart (group 'History').\nAdd at least one more value (pressure or knob).",
-    "x": 400,
-    "y": 180,
-    "wires": []
-  },
-  {
-    "id": "a5f0c1d2e3b4010a",
-    "type": "mqtt in",
-    "z": "a5f0c1d2e3b40001",
-    "name": "status (Last Will)",
-    "topic": "iot/T15/status",
-    "qos": "1",
-    "datatype": "utf8",
-    "broker": "a5f0c1d2e3b40020",
-    "nl": false,
-    "rap": true,
-    "rh": 0,
-    "inputs": 0,
-    "x": 150,
-    "y": 320,
-    "wires": [
-      [
-        "a5f0c1d2e3b4010b",
-        "a5f0c1d2e3b4010c"
-      ]
-    ]
-  },
-  {
-    "id": "a5f0c1d2e3b4010b",
-    "type": "ui-text",
-    "z": "a5f0c1d2e3b40001",
-    "group": "a5f0c1d2e3b40013",
-    "order": 1,
-    "width": 6,
-    "height": 1,
-    "name": "Device status text",
-    "label": "Device status",
-    "format": "{{msg.payload}}",
-    "layout": "row-spread",
-    "style": false,
-    "font": "",
-    "fontSize": 16,
-    "color": "#717171",
-    "wrapText": false,
-    "className": "",
-    "value": "payload",
-    "valueType": "msg",
-    "x": 400,
-    "y": 300,
-    "wires": []
-  },
-  {
-    "id": "a5f0c1d2e3b4010c",
-    "type": "function",
-    "z": "a5f0c1d2e3b40001",
-    "name": "offline detector (TODO)",
-    "func": "// TODO (Node-RED): fire an alert when the device goes offline.\n// msg.payload is \"online\" or \"offline\" (topic iot/<TEAM_ID>/status).\n// 1. Remember the previous value with context.get('state') / context.set('state', ...).\n// 2. If the value CHANGED to \"offline\", return { payload: \"ALERT: device offline at <time>\" }.\n//    The notification node shows msg.payload on the dashboard.\n// 3. Otherwise return null (nothing is sent).\n// Optional: also return a message when it changes back to \"online\".\nreturn null;\n",
-    "outputs": 1,
-    "timeout": 0,
-    "noerr": 0,
-    "initialize": "",
-    "finalize": "",
-    "libs": [],
-    "x": 400,
-    "y": 360,
-    "wires": [
-      [
-        "a5f0c1d2e3b4010d",
-        "a5f0c1d2e3b4010e"
-      ]
-    ]
-  },
-  {
-    "id": "a5f0c1d2e3b4010d",
-    "type": "ui-notification",
-    "z": "a5f0c1d2e3b40001",
-    "ui": "a5f0c1d2e3b40010",
-    "position": "top right",
-    "colorDefault": false,
-    "color": "#c62828",
-    "displayTime": "0",
-    "showCountdown": false,
-    "outputs": 1,
-    "allowDismiss": true,
-    "dismissText": "Dismiss",
-    "allowConfirm": false,
-    "confirmText": "Confirm",
-    "raw": false,
-    "className": "",
-    "name": "Offline alert (stays until dismissed)",
-    "x": 680,
-    "y": 340,
-    "wires": [
-      []
-    ]
-  },
-  {
-    "id": "a5f0c1d2e3b4010e",
-    "type": "debug",
-    "z": "a5f0c1d2e3b40001",
-    "name": "alerts",
-    "active": true,
-    "tosidebar": true,
-    "console": false,
-    "tostatus": false,
-    "complete": "payload",
-    "targetType": "msg",
-    "statusVal": "",
-    "statusType": "auto",
-    "x": 650,
-    "y": 400,
-    "wires": []
-  },
-  {
-    "id": "a5f0c1d2e3b4010f",
-    "type": "comment",
-    "z": "a5f0c1d2e3b40001",
-    "name": "Optional: email alert",
-    "info": "Install node-red-node-email (Menu > Manage palette), add an 'e-mail' output node, and wire it after 'offline detector'. Use an app password, never your UCI password. Not required for the rubric.",
-    "x": 400,
-    "y": 440,
-    "wires": []
-  }
 ]
