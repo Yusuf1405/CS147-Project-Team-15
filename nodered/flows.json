@@ -397,7 +397,7 @@
         "z": "41c73f7d9f14ab31",
         "group": "09c258143ae0d687",
         "name": "",
-        "label": "Fan State",
+        "label": "Fan State Over Time",
         "order": 2,
         "chartType": "line",
         "category": "topic",
@@ -421,8 +421,8 @@
         "pointShape": "circle",
         "pointRadius": 4,
         "showLegend": true,
-        "removeOlder": 1,
-        "removeOlderUnit": "3600",
+        "removeOlder": "3",
+        "removeOlderUnit": "86400",
         "removeOlderPoints": "",
         "colors": [
             "#0095ff",
@@ -446,8 +446,8 @@
         "width": 6,
         "height": 8,
         "className": "",
-        "interpolation": "linear",
-        "x": 840,
+        "interpolation": "step",
+        "x": 880,
         "y": 360,
         "wires": [
             []
@@ -458,7 +458,7 @@
         "type": "function",
         "z": "41c73f7d9f14ab31",
         "name": "function 5",
-        "func": "msg.payload = msg.payload.fan_on\nreturn msg;",
+        "func": "msg.topic = \"Fan State\";\nmsg.payload = msg.payload.fan_on ? 1 : 0\nreturn msg;",
         "outputs": 1,
         "timeout": 0,
         "noerr": 0,
@@ -628,7 +628,7 @@
         }
     },
     {
-        "id": "f26f3e769aec0fa7",
+        "id": "7c0ff0f6f2957670",
         "type": "global-config",
         "env": [],
         "modules": {
