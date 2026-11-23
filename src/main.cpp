@@ -29,7 +29,6 @@
 // Serial commands while running: HELP, STATUS, PUB, PROVISION, FORGET
 
 // ---------------- Team settings (not secret) ----------------
-
 // L293D motor driver connections
 #define ENA 25
 #define IN1 26
@@ -453,7 +452,7 @@ void loop() {
         mqttString += "MQTT: retrying";
       }
     }
-
+  
     if (bmpOk) {
       temperatureF = (bmp.readTemperature() * 1.8f) + 32.0f;  // Convert to fahrenheit
       fanOn = temperatureF > thresholdTempF; // Updates if temperature has reached threshold
@@ -470,6 +469,9 @@ void loop() {
       digitalWrite(IN2, LOW);
       digitalWrite(ENA, HIGH);
       fanString = "FAN: ON  (" + String((unsigned long)pubOk) + ")";
+      digitalWrite(IN1, HIGH);
+      digitalWrite(IN2, LOW);
+      digitalWrite(ENA, HIGH);
     }
     else {
       digitalWrite(IoTPins::LED_1, LOW);   // Turns the red led off, indicating it's cooled down
