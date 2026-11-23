@@ -215,7 +215,7 @@ void configureMqtt() {
   //       (PubSubClient keeps the POINTER, so creds.mqttHost must not change afterwards.)
   //   (c) mqtt.setKeepAlive(MQTT_KEEPALIVE_S); mqtt.setSocketTimeout(5); mqtt.setBufferSize(512);
 
-  net.setCACert(EMQX_CA_BUNDLE_PEM);
+  net.setCACert(DIGICERT_GLOBAL_ROOT_PEM);
 
   mqtt.setServer(creds.mqttHost.c_str(), MQTT_PORT);   // 8883
   mqtt.setKeepAlive(MQTT_KEEPALIVE_S);                 // 15 s
