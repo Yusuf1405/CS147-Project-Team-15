@@ -378,6 +378,7 @@ void Fan_Setup(){
 
 void setup() {
   iotStartSerial("Chillacs: Personal Desk Cooler");
+  Fan_Setup();
   iotInitI2C();
   iotInitSPI();
   iotInitDisplay();
@@ -468,15 +469,13 @@ void loop() {
       digitalWrite(IN1, HIGH);
       digitalWrite(IN2, LOW);
       digitalWrite(ENA, HIGH);
+
       fanString = "FAN: ON  (" + String((unsigned long)pubOk) + ")";
-      digitalWrite(IN1, HIGH);
-      digitalWrite(IN2, LOW);
-      digitalWrite(ENA, HIGH);
     }
     else {
       digitalWrite(IoTPins::LED_1, LOW);   // Turns the red led off, indicating it's cooled down
       digitalWrite(IoTPins::LED_3, HIGH);  // Turns the green led on, indicating it's cool enough
-      digitalWrite(ENA, LOW);
+      digitalWrite(ENA, LOW); //Turns fan OFF
     }
 
     iotDisplayLines(wifiString, mqttString, bmpString, fanString);
