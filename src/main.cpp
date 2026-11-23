@@ -29,6 +29,13 @@
 // Serial commands while running: HELP, STATUS, PUB, PROVISION, FORGET
 
 // ---------------- Team settings (not secret) ----------------
+
+// L293D motor driver connections
+#define ENA 25
+#define IN1 26
+#define IN2 27
+
+
 #define TEAM_ID "T15"   // your team number from Canvas, e.g. "T07"
 
 constexpr uint16_t MQTT_PORT        = 8883;    // MQTT over TLS
@@ -164,6 +171,7 @@ void configureMqtt() {
   //   (c) mqtt.setKeepAlive(MQTT_KEEPALIVE_S); mqtt.setSocketTimeout(5); mqtt.setBufferSize(512);
 
   // THE BROKER IS NOT VERIFIED EVEN THOUGH THE CONNECTION IS ENCRYPTED!!!!!
+  //net.setCACert(DIGICERT_GLOBAL_ROOT_PEM);
   net.setInsecure();   // see the warning above
 
   mqtt.setServer(creds.mqttHost.c_str(), MQTT_PORT);   // 8883
@@ -356,7 +364,17 @@ void pollConsole() {
     if (buf.length() < 60) buf += c;
   }
 }
+void Fan_Setup(){
+  Serial.begin(115200);
+  pinMode(ENA, OUTPUT);
+  pinMode(IN1, OUTPUT);
+  pinMode(IN2, OUTPUT);
 
+  // Fan starts in a turned off state
+  digitalWrite(ENA, LOW);
+  digitalWrite(IN1, LOW);
+  digitalWrite(IN2, LOW);
+}
 // ============================================================================================
 
 void setup() {
@@ -447,11 +465,16 @@ void loop() {
     if (fanOn) {
       digitalWrite(IoTPins::LED_1, HIGH);  // Turns the red led on, indicating it's too hot
       digitalWrite(IoTPins::LED_3, LOW);   // Turns the green led off, indicating it's no longer cool enough
+      // Turns fan ON
+      digitalWrite(IN1, HIGH);
+      digitalWrite(IN2, LOW);
+      digitalWrite(ENA, HIGH);
       fanString = "FAN: ON  (" + String((unsigned long)pubOk) + ")";
     }
     else {
       digitalWrite(IoTPins::LED_1, LOW);   // Turns the red led off, indicating it's cooled down
       digitalWrite(IoTPins::LED_3, HIGH);  // Turns the green led on, indicating it's cool enough
+      digitalWrite(ENA, LOW);
     }
 
     iotDisplayLines(wifiString, mqttString, bmpString, fanString);
