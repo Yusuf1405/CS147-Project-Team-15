@@ -5,6 +5,11 @@
 #include <Preferences.h>
 #include <Wire.h>
 #include <Adafruit_BMP280.h>
+#include <SparkFun_ATECCX08a_Arduino_Library.h>
+#include <time.h>
+#include <cstring>
+#include <mbedtls/md.h>
+#include "iot_ca_certs.h"
 #include "iot_common.h"
 #include "iot_display.h"
 #include "iot_provision.h"
@@ -29,6 +34,12 @@
 // Serial commands while running: HELP, STATUS, PUB, PROVISION, FORGET
 
 // ---------------- Team settings (not secret) ----------------
+// L293D motor driver connections
+#define ENA 25
+#define IN1 26
+#define IN2 27
+
+
 #define TEAM_ID "T15"   // your team number from Canvas, e.g. "T07"
 
 constexpr uint16_t MQTT_PORT        = 8883;    // MQTT over TLS
@@ -45,7 +56,8 @@ constexpr uint32_t BACKOFF_MAX_MS   = 30000;   // ... doubling up to 30 s
 // Room temp only really changes every couple minutes, so setting the period to a minute
 // would eliminate a bunch of redundant messages showing tiny changes and instead only publish
 // 1,440 messages a day. The 72-hour reliability test would cost 4,320 messages. The dashboard
-// would only need to react every minute for the temperature change.
+// would only need to react every minute for the temperature changes and 22.5 seconds for the offline
+// changes since the broker declares us dead after about 1.5 x our 15 second MQTT_KEEPALIVE_S.
 constexpr uint32_t PERIOD_MS = 60000; 
 
 // ---------------- Globals ----------------
@@ -63,15 +75,56 @@ WiFiClientSecure net;          // TLS socket
 PubSubClient mqtt(net);        // MQTT client running on top of the TLS socket
 
 const String TOPIC_TELEMETRY = String("chillacs/") + TEAM_ID + "/telemetry";
+const String TOPIC_SIG = String("chillacs/") + TEAM_ID + "/telemetry/sig";
+const String TOPIC_PUBKEY = String("chillacs/") + TEAM_ID + "/pubkey";
 const String TOPIC_STATUS    = String("chillacs/") + TEAM_ID + "/status";
 String clientId;               // "iot-T00-<chip id>", unique per board
 
 Adafruit_BMP280 bmp(&Wire);
 bool bmpOk = false;
+ATECCX08A atecc;
+bool eccSigning = false;
+uint8_t devicePubKey[64];
+
+// Bytes -> lowercase hex. out needs 2*len+1 chars.
+void toHex(const uint8_t* data, size_t len, char* out) {
+  static const char* digits = "0123456789abcdef";
+  for (size_t i = 0; i < len; i++) {
+    out[2 * i]     = digits[data[i] >> 4];
+    out[2 * i + 1] = digits[data[i] & 0x0F];
+  }
+  out[2 * len] = '\0';
+}
+void initSecureElement() {
+  if (!atecc.begin(IoTPins::ATECC608A_ADDR, Wire, Serial)) {
+    Serial.println("ATECC608A missing: telemetry signing unavailable");
+    return;
+  }
+  if (!atecc.readConfigZone(false) ||
+      !atecc.configLockStatus || !atecc.dataOTPLockStatus) {
+    Serial.println("ATECC608A not provisioned: ask TA, do not lock chip");
+    return;
+  }
+  if (!atecc.generatePublicKey(0, false)) return;
+  memcpy(devicePubKey, atecc.publicKey64Bytes, 64);
+  eccSigning = true;
+}
+
+bool signPayload(const char* payload, char sigHex[129]) {
+  if (!eccSigning) return false;
+  uint8_t digest[32];
+  if (mbedtls_md(mbedtls_md_info_from_type(MBEDTLS_MD_SHA256),
+                 reinterpret_cast<const unsigned char*>(payload),
+                 strlen(payload), digest) != 0) return false;
+  if (!atecc.createSignature(digest, 0)) return false;
+  toHex(atecc.signature, 64, sigHex);
+  return true;
+}
 
 uint32_t backoffMs   = BACKOFF_START_MS;
 uint32_t lastMqttTry = 0;
 uint32_t seqNo       = 0;      // message counter: gaps in seq = lost messages
+uint32_t sessionId = 0;  // Unique identifier for each ESP32 startup
 uint32_t pubOk = 0, pubFail = 0, reconnects = 0;
 
 // ============================================================================================
@@ -162,8 +215,7 @@ void configureMqtt() {
   //       (PubSubClient keeps the POINTER, so creds.mqttHost must not change afterwards.)
   //   (c) mqtt.setKeepAlive(MQTT_KEEPALIVE_S); mqtt.setSocketTimeout(5); mqtt.setBufferSize(512);
 
-  // THE BROKER IS NOT VERIFIED EVEN THOUGH THE CONNECTION IS ENCRYPTED!!!!!
-  net.setInsecure();   // see the warning above
+  net.setCACert(DIGICERT_GLOBAL_ROOT_PEM);
 
   mqtt.setServer(creds.mqttHost.c_str(), MQTT_PORT);   // 8883
   mqtt.setKeepAlive(MQTT_KEEPALIVE_S);                 // 15 s
@@ -209,6 +261,11 @@ bool mqttConnect() {
 
   mqtt.publish(TOPIC_STATUS.c_str(), "online", true);
 
+  if (eccSigning) {
+    char keyHex[129];
+    toHex(devicePubKey, 64, keyHex);
+    mqtt.publish(TOPIC_PUBKEY.c_str(), keyHex, true);
+  }
   return true;
 }
 
@@ -231,7 +288,13 @@ void maintainWiFi() {
 
 void maintainMqtt() {
   if (WiFi.status() != WL_CONNECTED || mqtt.connected()) return;
-
+   // TLS verification needs a valid clock, request network time once.
+  static bool requestedTime = false;
+  if (!requestedTime) {
+    configTime(0, 0, "pool.ntp.org");
+    requestedTime = true;
+  }
+  if (time(nullptr) < 1704067200) return;
   // TODO 5: reconnect with exponential backoff.
   //   If less than backoffMs has passed since lastMqttTry, return (do NOT block).
   //   Otherwise remember the time, call mqttConnect().
@@ -252,6 +315,8 @@ void maintainMqtt() {
     Serial.println("MQTT: connected");
     backoffMs = BACKOFF_START_MS;
     reconnects++;
+    Serial.print("Total MQTT connections: ");
+    Serial.println(reconnects);
   }
   else
   {
@@ -296,11 +361,24 @@ bool publishTelemetry() {
   //   {"seq":42,"temp_c":23.41,"press_hpa":1012.60,"pot_pct":37,"rssi":-61,"uptime_s":420}
   //   (temp and press are already strings; use readPotPercent(), WiFi.RSSI(), millis()/1000,
   //    and ++seqNo). Then publish it to TOPIC_TELEMETRY, NOT retained, and return the result.
-  char buf[192];
-  const char* jsonString = "{\"seq\":%lu,\"temp_f\":%s,\"target_f\":%.1f,\"fan_on\":%s,\"press_hpa\":%s,\"pot_pct\":%d,\"rssi\":%d,\"uptime_s\":%lu}";
-  snprintf(buf, sizeof(buf), jsonString, ++seqNo, temp, thresholdTempF, currentFanState, press, potPct, WiFi.RSSI(), millis() / 1000);
 
-  return mqtt.publish(TOPIC_TELEMETRY.c_str(), buf, false);
+  //Fixed JSON format to include the session ID
+  char buf[192];
+  const char* jsonString = "{\"session_id\":%lu,\"seq\":%lu,\"temp_f\":%s,\"target_f\":%.1f,\"fan_on\":%s,\"press_hpa\":%s,\"pot_pct\":%d,\"rssi\":%d,\"uptime_s\":%lu}";
+  int len = snprintf(buf,sizeof(buf),jsonString,(unsigned long)sessionId,(unsigned long)(++seqNo),temp,thresholdTempF,currentFanState,press,potPct,(int)WiFi.RSSI(),(unsigned long)(millis() / 1000));
+//Check length of the JSON so it doesnt print incomplete JSOn statements
+if (len < 0 || len >= (int)sizeof(buf)) {
+    Serial.println("JSON buffer too small");
+    return false;
+}
+
+  // Only send telemetry when its signature was created successfully.
+  char signature[129];
+  if (!signPayload(buf, signature)) return false;
+  char sigMsg[200];
+  snprintf(sigMsg, sizeof(sigMsg), "{\"session_id\":%lu,\"seq\":%lu,\"alg\":\"ES256\",\"sig\":\"%s\"}", (unsigned long)sessionId, (unsigned long)seqNo, signature);
+  if (!mqtt.publish(TOPIC_TELEMETRY.c_str(), buf, false)) return false;
+  return mqtt.publish(TOPIC_SIG.c_str(), sigMsg, false);
 }
 
 // ============================================================================================
@@ -308,7 +386,7 @@ bool publishTelemetry() {
 // ============================================================================================
 
 void printHelp() {
-  Serial.println("Commands: HELP | STATUS | PUB (publish now) | PROVISION | FORGET");
+  Serial.println("Commands: HELP | STATUS | PUB (publish now) | PUBKEY | PROVISION | FORGET");
 }
 
 void printStatus() {
@@ -341,6 +419,13 @@ void handleCommand(String line) {
     if (publishTelemetry()) pubOk++; else pubFail++;
     return;
   }
+  if (line == "PUBKEY") {
+    if (!eccSigning) { Serial.println("No public key available"); return; }
+    char keyHex[129];
+    toHex(devicePubKey, 64, keyHex);
+    Serial.println(keyHex);
+    return;
+  }
   if (line == "FORGET") { goOfflineCleanly(); forgetCredentials(); Serial.println("Rebooting..."); ESP.restart(); return; }
   if (line == "PROVISION") { goOfflineCleanly(); runProvisioning(); Serial.println("Rebooting..."); ESP.restart(); return; }
   Serial.println("ERR unknown command. Type HELP");
@@ -355,14 +440,32 @@ void pollConsole() {
     if (buf.length() < 60) buf += c;
   }
 }
+void Fan_Setup(){
+  Serial.begin(115200);
+  pinMode(ENA, OUTPUT);
+  pinMode(IN1, OUTPUT);
+  pinMode(IN2, OUTPUT);
 
+  // Fan starts in a turned off state
+  digitalWrite(ENA, LOW);
+  digitalWrite(IN1, LOW);
+  digitalWrite(IN2, LOW);
+}
 // ============================================================================================
 
 void setup() {
-  iotStartSerial("ChillACS: Personal Desk Cooler");
+  iotStartSerial("Chillacs: Personal Desk Cooler");
+  Fan_Setup();
   iotInitI2C();
   iotInitSPI();
   iotInitDisplay();
+  initSecureElement();
+
+  //Helps to identify when ESP32 restarts
+  sessionId = esp_random();
+  Serial.print("Session ID: ");
+  Serial.println(sessionId);
+
   pinMode(IoTPins::POT_ADC, INPUT);
   pinMode(IoTPins::LED_1, OUTPUT);  // Setting up the red led, which tells us when the threshold has been reached.
                                     // Basically, it tells you, it's too hot inside.
@@ -378,7 +481,7 @@ void setup() {
 
   // Startup window: 3 s to type PROVISION or FORGET.
   Serial.println("Type PROVISION (new credentials) or FORGET (erase) within 3 s...");
-  iotDisplayLines("ChillACS cloud", "PROVISION/FORGET?", "(3 s, Serial)");
+  iotDisplayLines("ChillAcs cloud", "PROVISION/FORGET?", "(3 s, Serial)");
   String cmd = iotReadLine(3000);
   cmd.toUpperCase();
   if (cmd == "FORGET") forgetCredentials();
@@ -386,7 +489,7 @@ void setup() {
   bool haveCreds = loadCredentials();
   if (cmd == "PROVISION" || !haveCreds) {
     if (!haveCreds) Serial.println("No credentials in NVS yet.");
-    iotDisplayLines("ChillACS", "Provisioning:", "use Serial Monitor");
+    iotDisplayLines("ChillAcs", "Provisioning:", "use Serial Monitor");
     runProvisioning();
   } else {
     Serial.println("Credentials loaded from NVS:");
@@ -434,7 +537,7 @@ void loop() {
         mqttString += "MQTT: retrying";
       }
     }
-
+  
     if (bmpOk) {
       temperatureF = (bmp.readTemperature() * 1.8f) + 32.0f;  // Convert to fahrenheit
       fanOn = temperatureF > thresholdTempF; // Updates if temperature has reached threshold
@@ -446,11 +549,17 @@ void loop() {
     if (fanOn) {
       digitalWrite(IoTPins::LED_1, HIGH);  // Turns the red led on, indicating it's too hot
       digitalWrite(IoTPins::LED_3, LOW);   // Turns the green led off, indicating it's no longer cool enough
+      // Turns fan ON
+      digitalWrite(IN1, HIGH);
+      digitalWrite(IN2, LOW);
+      digitalWrite(ENA, HIGH);
+
       fanString = "FAN: ON  (" + String((unsigned long)pubOk) + ")";
     }
     else {
       digitalWrite(IoTPins::LED_1, LOW);   // Turns the red led off, indicating it's cooled down
       digitalWrite(IoTPins::LED_3, HIGH);  // Turns the green led on, indicating it's cool enough
+      digitalWrite(ENA, LOW); //Turns fan OFF
     }
 
     iotDisplayLines(wifiString, mqttString, bmpString, fanString);

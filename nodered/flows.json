@@ -1,6 +1,6 @@
 [
     {
-        "id": "3c4e7957f8cebf10",
+        "id": "41c73f7d9f14ab31",
         "type": "tab",
         "label": "ChillACS",
         "disabled": false,
@@ -8,9 +8,9 @@
         "env": []
     },
     {
-        "id": "163e85d75d082d69",
+        "id": "1135bbfcec5232bf",
         "type": "mqtt in",
-        "z": "3c4e7957f8cebf10",
+        "z": "41c73f7d9f14ab31",
         "name": "telemetry",
         "topic": "chillacs/T15/telemetry",
         "qos": "1",
@@ -24,16 +24,17 @@
         "y": 240,
         "wires": [
             [
-                "027efe37e31f3da2",
-                "2c845cd1909b1554",
-                "e55afaa737783172"
+                "a51c369537cf7001",
+                "5a4924583fe5fb8b",
+                "85e8a535956b03de",
+                "480ad08b59768a4a"
             ]
         ]
     },
     {
-        "id": "027efe37e31f3da2",
+        "id": "a51c369537cf7001",
         "type": "debug",
-        "z": "3c4e7957f8cebf10",
+        "z": "41c73f7d9f14ab31",
         "name": "raw telemetry",
         "active": true,
         "tosidebar": true,
@@ -48,9 +49,9 @@
         "wires": []
     },
     {
-        "id": "909a5761e7478a06",
+        "id": "29e8b769dadb313d",
         "type": "mqtt in",
-        "z": "3c4e7957f8cebf10",
+        "z": "41c73f7d9f14ab31",
         "name": "status (Last Will)",
         "topic": "chillacs/T15/status",
         "qos": "1",
@@ -64,17 +65,17 @@
         "y": 440,
         "wires": [
             [
-                "f975ca81544c283a",
-                "a0b47a542c59b041"
+                "dfced87a62909fcd",
+                "421d889e27a59bab"
             ]
         ]
     },
     {
-        "id": "f975ca81544c283a",
+        "id": "dfced87a62909fcd",
         "type": "ui-text",
-        "z": "3c4e7957f8cebf10",
+        "z": "41c73f7d9f14ab31",
         "group": "886dbbdc98cebabe",
-        "order": 2,
+        "order": 3,
         "width": 6,
         "height": 1,
         "name": "Device status text",
@@ -94,9 +95,9 @@
         "wires": []
     },
     {
-        "id": "d903d29f15dbd43e",
+        "id": "424cefc95bf2f895",
         "type": "function",
-        "z": "3c4e7957f8cebf10",
+        "z": "41c73f7d9f14ab31",
         "name": "offline detector",
         "func": "// TODO (Node-RED): fire an alert when the device goes offline.\n// msg.payload is \"online\" or \"offline\" (topic chillacs/<TEAM_ID>/status).\n// 1. Remember the previous value with context.get('state') / context.set('state', ...).\n// 2. If the value CHANGED to \"offline\", return { payload: \"ALERT: device offline at <time>\" }.\n//    The notification node shows msg.payload on the dashboard.\n// 3. Otherwise return null (nothing is sent).\n// Optional: also return a message when it changes back to \"online\".\nif (context.get('state') != msg.payload) {\n    context.set('state', msg.payload);\n    if (msg.payload == \"offline\")\n        return { payload: \"ALERT: device offline at \" + String(msg.timestamp) };\n}\nreturn null;\n",
         "outputs": 1,
@@ -109,15 +110,15 @@
         "y": 480,
         "wires": [
             [
-                "9c50984705553c8a",
-                "b711e8dee091cc54"
+                "0e938b3fa470d8dd",
+                "33dc290d37094586"
             ]
         ]
     },
     {
-        "id": "9c50984705553c8a",
+        "id": "0e938b3fa470d8dd",
         "type": "ui-notification",
-        "z": "3c4e7957f8cebf10",
+        "z": "41c73f7d9f14ab31",
         "ui": "a5f0c1d2e3b40010",
         "position": "top right",
         "colorDefault": false,
@@ -139,9 +140,9 @@
         ]
     },
     {
-        "id": "b711e8dee091cc54",
+        "id": "33dc290d37094586",
         "type": "debug",
-        "z": "3c4e7957f8cebf10",
+        "z": "41c73f7d9f14ab31",
         "name": "alerts",
         "active": true,
         "tosidebar": true,
@@ -156,9 +157,9 @@
         "wires": []
     },
     {
-        "id": "2c845cd1909b1554",
+        "id": "5a4924583fe5fb8b",
         "type": "function",
-        "z": "3c4e7957f8cebf10",
+        "z": "41c73f7d9f14ab31",
         "name": "function 3",
         "func": "msg.topic = \"Temp (F)\";\nmsg.payload = msg.payload.temp_f;\nreturn msg;",
         "outputs": 1,
@@ -171,15 +172,15 @@
         "y": 180,
         "wires": [
             [
-                "1a86dca0496f1dde",
-                "fae94e7a12d23e83"
+                "38598b453671dd0d",
+                "f777873e7ee2ea97"
             ]
         ]
     },
     {
-        "id": "1a86dca0496f1dde",
+        "id": "38598b453671dd0d",
         "type": "ui-gauge",
-        "z": "3c4e7957f8cebf10",
+        "z": "41c73f7d9f14ab31",
         "name": "",
         "group": "886dbbdc98cebabe",
         "order": 1,
@@ -231,13 +232,13 @@
         ]
     },
     {
-        "id": "fae94e7a12d23e83",
+        "id": "f777873e7ee2ea97",
         "type": "ui-chart",
-        "z": "3c4e7957f8cebf10",
+        "z": "41c73f7d9f14ab31",
         "group": "09c258143ae0d687",
         "name": "",
-        "label": "chart",
-        "order": 2,
+        "label": "Temperature Over Time",
+        "order": 1,
         "chartType": "line",
         "category": "topic",
         "categoryType": "msg",
@@ -260,8 +261,8 @@
         "pointShape": "circle",
         "pointRadius": 4,
         "showLegend": true,
-        "removeOlder": 1,
-        "removeOlderUnit": "3600",
+        "removeOlder": "3",
+        "removeOlderUnit": "86400",
         "removeOlderPoints": "",
         "colors": [
             "#0095ff",
@@ -286,16 +287,16 @@
         "height": 8,
         "className": "",
         "interpolation": "linear",
-        "x": 830,
+        "x": 890,
         "y": 220,
         "wires": [
             []
         ]
     },
     {
-        "id": "e55afaa737783172",
+        "id": "85e8a535956b03de",
         "type": "function",
-        "z": "3c4e7957f8cebf10",
+        "z": "41c73f7d9f14ab31",
         "name": "function 4",
         "func": "msg.payload = msg.payload.target_f + \" F\";\nreturn msg;",
         "outputs": 1,
@@ -308,14 +309,14 @@
         "y": 300,
         "wires": [
             [
-                "7779ff8513fa4e34"
+                "14aec18fd95933a9"
             ]
         ]
     },
     {
-        "id": "37c5b59bc5ecaa45",
+        "id": "bd54a7fc94032dd0",
         "type": "change",
-        "z": "3c4e7957f8cebf10",
+        "z": "41c73f7d9f14ab31",
         "name": "",
         "rules": [
             {
@@ -335,14 +336,14 @@
         "y": 560,
         "wires": [
             [
-                "d903d29f15dbd43e"
+                "424cefc95bf2f895"
             ]
         ]
     },
     {
-        "id": "a0b47a542c59b041",
+        "id": "421d889e27a59bab",
         "type": "change",
-        "z": "3c4e7957f8cebf10",
+        "z": "41c73f7d9f14ab31",
         "name": "",
         "rules": [
             {
@@ -362,16 +363,16 @@
         "y": 500,
         "wires": [
             [
-                "37c5b59bc5ecaa45"
+                "bd54a7fc94032dd0"
             ]
         ]
     },
     {
-        "id": "7779ff8513fa4e34",
+        "id": "14aec18fd95933a9",
         "type": "ui-text",
-        "z": "3c4e7957f8cebf10",
-        "group": "09c258143ae0d687",
-        "order": 1,
+        "z": "41c73f7d9f14ab31",
+        "group": "886dbbdc98cebabe",
+        "order": 2,
         "width": 0,
         "height": 0,
         "name": "",
@@ -389,6 +390,88 @@
         "x": 860,
         "y": 300,
         "wires": []
+    },
+    {
+        "id": "fca4b2e2a3f07d58",
+        "type": "ui-chart",
+        "z": "41c73f7d9f14ab31",
+        "group": "09c258143ae0d687",
+        "name": "",
+        "label": "Fan State Over Time",
+        "order": 2,
+        "chartType": "line",
+        "category": "topic",
+        "categoryType": "msg",
+        "xAxisLabel": "",
+        "xAxisProperty": "",
+        "xAxisPropertyType": "timestamp",
+        "xAxisType": "time",
+        "xAxisFormat": "",
+        "xAxisFormatType": "auto",
+        "xmin": "",
+        "xmax": "",
+        "yAxisLabel": "",
+        "yAxisProperty": "payload",
+        "yAxisPropertyType": "msg",
+        "ymin": "",
+        "ymax": "",
+        "bins": 10,
+        "action": "append",
+        "stackSeries": false,
+        "pointShape": "circle",
+        "pointRadius": 4,
+        "showLegend": true,
+        "removeOlder": "3",
+        "removeOlderUnit": "86400",
+        "removeOlderPoints": "",
+        "colors": [
+            "#0095ff",
+            "#ff0000",
+            "#ff7f0e",
+            "#2ca02c",
+            "#a347e1",
+            "#d62728",
+            "#ff9896",
+            "#9467bd",
+            "#c5b0d5"
+        ],
+        "textColor": [
+            "#666666"
+        ],
+        "textColorDefault": true,
+        "gridColor": [
+            "#e5e5e5"
+        ],
+        "gridColorDefault": true,
+        "width": 6,
+        "height": 8,
+        "className": "",
+        "interpolation": "step",
+        "x": 880,
+        "y": 360,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "480ad08b59768a4a",
+        "type": "function",
+        "z": "41c73f7d9f14ab31",
+        "name": "function 5",
+        "func": "msg.topic = \"Fan State\";\nmsg.payload = msg.payload.fan_on ? 1 : 0\nreturn msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 660,
+        "y": 360,
+        "wires": [
+            [
+                "fca4b2e2a3f07d58"
+            ]
+        ]
     },
     {
         "id": "a5f0c1d2e3b40020",
@@ -545,7 +628,7 @@
         }
     },
     {
-        "id": "28da0665d6b0f132",
+        "id": "7c0ff0f6f2957670",
         "type": "global-config",
         "env": [],
         "modules": {
