@@ -14,16 +14,17 @@
 #include "iot_display.h"
 #include "iot_provision.h"
 
-// ChillACS: Cloud communication with MQTT over TLS.
+// Lab 5: Cloud communication with MQTT over TLS.
+// Complete TODOs 1-6 (search for TODO). The project compiles before you start.
 // Pipeline:
-//   BMP280 + pot --> ESP32 --(Wi-Fi, TLS, MQTT, port 8883)--> EMQX Serverless broker
+//   BMP280 + pot --> ESP32 --(Wi-Fi, TLS, MQTT, port 8883)--> HiveMQ Cloud broker
 //                                                               |
-//                          Node-RED on your laptop  <-----------+  (subscribes to chillacs/<TEAM_ID>/#)
+//                          Node-RED on your laptop  <-----------+  (subscribes to iot/<TEAM_ID>/#)
 //                          dashboard + offline alert
 //
-// Topics:
-//   chillacs/T15/telemetry  JSON, every PERIOD_MS, QoS 0, not retained
-//   chillacs/T15/status     "online" / "offline", retained. "offline" is the Last Will:
+// Topics (replace T00 with your team ID):
+//   iot/T00/telemetry  JSON, every PERIOD_MS, QoS 0, not retained
+//   iot/T00/status     "online" / "offline", retained. "offline" is the Last Will:
 //                      the BROKER publishes it for you when your device disappears.
 //
 // Secrets (Wi-Fi password, MQTT password) are NOT in this file. They are typed once in the
@@ -37,6 +38,7 @@
 #define ENA 25
 #define IN1 26
 #define IN2 27
+
 
 #define TEAM_ID "T15"   // your team number from Canvas, e.g. "T07"
 
