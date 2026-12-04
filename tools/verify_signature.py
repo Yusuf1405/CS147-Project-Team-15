@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Verify an ATECC608A (ECDSA P-256 / ES256) signature from Lab 6.
+"""Verify an ATECC608A (ECDSA P-256 / ES256) signature from ProjectChillACS.
 
 The device publishes:
   iot/<TEAM_ID>/telemetry      the exact message bytes that were signed
