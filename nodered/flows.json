@@ -261,7 +261,7 @@
         "pointShape": "circle",
         "pointRadius": 4,
         "showLegend": true,
-        "removeOlder": "3",
+        "removeOlder": "5",
         "removeOlderUnit": "86400",
         "removeOlderPoints": "",
         "colors": [
@@ -323,7 +323,7 @@
                 "t": "set",
                 "p": "timestamp",
                 "pt": "msg",
-                "to": "$fromMillis(timestamp, '[M]/[D]/[Y] [h]:[m01] [P]')",
+                "to": "$fromMillis(timestamp, '[M]/[D]/[Y] [h]:[m01] [P]', '-0800')",
                 "tot": "jsonata"
             }
         ],
@@ -421,7 +421,7 @@
         "pointShape": "circle",
         "pointRadius": 4,
         "showLegend": true,
-        "removeOlder": "3",
+        "removeOlder": "5",
         "removeOlderUnit": "86400",
         "removeOlderPoints": "",
         "colors": [
@@ -628,11 +628,11 @@
         }
     },
     {
-        "id": "7c0ff0f6f2957670",
+        "id": "e3c81a65bc8008ad",
         "type": "global-config",
         "env": [],
         "modules": {
-            "@flowfuse/node-red-dashboard": "1.36.1"
+            "@flowfuse/node-red-dashboard": "1.37.0"
         }
     }
 ]
