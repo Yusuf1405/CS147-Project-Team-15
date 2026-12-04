@@ -46,6 +46,7 @@ constexpr uint32_t WIFI_RETRY_MS    = 20000;   // call WiFi.begin() again if sti
 constexpr uint32_t BACKOFF_START_MS = 1000;    // first MQTT retry after 1 s ...
 constexpr uint32_t BACKOFF_MAX_MS   = 30000;   // ... doubling up to 30 s
 
+// TODO 6 (part 1): choose the publish period and JUSTIFY it in this comment (or your README).
 //   Think about: how fast does room temperature really change? How many messages per day
 //   does your choice create (86,400,000 / PERIOD_MS)? What does the 72-hour reliability
 //   test cost at this rate? How quickly must the dashboard react?
