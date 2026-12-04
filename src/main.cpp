@@ -97,7 +97,7 @@ void initSecureElement() {
   }
   if (!atecc.readConfigZone(false) ||
       !atecc.configLockStatus || !atecc.dataOTPLockStatus) {
-    Serial.println("ATECC608A not provisioned: ask TA, do not lock chip");
+    Serial.println("ATECC608A not provisioned");
     return;
   }
   if (!atecc.generatePublicKey(0, false)) return;
@@ -105,6 +105,7 @@ void initSecureElement() {
   eccSigning = true;
 }
 
+// ATECC608A signs payload, so we can verify traffic is actually ours
 bool signPayload(const char* payload, char sigHex[129]) {
   if (!eccSigning) return false;
   uint8_t digest[32];
@@ -186,7 +187,7 @@ void runProvisioning() {
   } while (creds.wifiSsid.length() == 0);
   creds.wifiPass = iotAsk("Wi-Fi password (leave empty for an open network):");
   do {
-    creds.mqttHost = iotCleanHost(iotAsk("MQTT host (HiveMQ Cluster URL, e.g. abc123.s1.eu.hivemq.cloud):"));
+    creds.mqttHost = iotCleanHost(iotAsk("MQTT host (EMQX Serverless URL:"));
   } while (creds.mqttHost.length() == 0);
   do {
     creds.mqttUser = iotAsk("MQTT username:");
@@ -204,8 +205,7 @@ void runProvisioning() {
 // ============================================================================================
 
 void configureMqtt() {
-  // TODO 3: set up the TLS socket and the MQTT client.
-  //   (a) net.setInsecure();  with a LOUD comment saying what it means (see the handout).
+  //   (a) net.setCACert(); Validate root CA Cert
   //   (b) mqtt.setServer(creds.mqttHost.c_str(), MQTT_PORT);
   //       (PubSubClient keeps the POINTER, so creds.mqttHost must not change afterwards.)
   //   (c) mqtt.setKeepAlive(MQTT_KEEPALIVE_S); mqtt.setSocketTimeout(5); mqtt.setBufferSize(512);
@@ -243,12 +243,7 @@ bool mqttConnect() {
   Serial.print(" as ");
   Serial.println(clientId);
 
-  // TODO 4: connect WITH a Last Will, then announce that we are online.
-  //   (a) mqtt.connect(clientId, user, password, willTopic, willQos, willRetain, willMessage)
-  //       Will: topic TOPIC_STATUS, QoS 1, retained true, message "offline".
-  //       Use .c_str() for the String values. If it returns false, return false.
-  //   (b) publish "online" to TOPIC_STATUS with retained = true, so a dashboard that starts
-  //       later still sees the current state. (PubSubClient publishes at QoS 0 only.)
+  // Connect WITH a Last Will, then announce that we are online.
   if(!mqtt.connect(clientId.c_str(), creds.mqttUser.c_str(), creds.mqttPass.c_str(), TOPIC_STATUS.c_str(), 1, true, "offline"))
   {
     return false;
@@ -290,7 +285,7 @@ void maintainMqtt() {
     requestedTime = true;
   }
   if (time(nullptr) < 1704067200) return;
-  // TODO 5: reconnect with exponential backoff.
+  // Reconnect with exponential backoff.
   //   If less than backoffMs has passed since lastMqttTry, return (do NOT block).
   //   Otherwise remember the time, call mqttConnect().
   //     success -> print "MQTT: connected", reset backoffMs to BACKOFF_START_MS, reconnects++
@@ -352,11 +347,7 @@ bool publishTelemetry() {
     currentFanState = "true";
   }
 
-  // TODO 6 (part 2): format the JSON payload into buf with snprintf, e.g.
-  //   {"seq":42,"temp_c":23.41,"press_hpa":1012.60,"pot_pct":37,"rssi":-61,"uptime_s":420}
-  //   (temp and press are already strings; use readPotPercent(), WiFi.RSSI(), millis()/1000,
-  //    and ++seqNo). Then publish it to TOPIC_TELEMETRY, NOT retained, and return the result.
-
+  // Format the JSON payload into buf with snprintf
   //Fixed JSON format to include the session ID
   char buf[192];
   const char* jsonString = "{\"session_id\":%lu,\"seq\":%lu,\"temp_f\":%s,\"target_f\":%.1f,\"fan_on\":%s,\"press_hpa\":%s,\"pot_pct\":%d,\"rssi\":%d,\"uptime_s\":%lu}";
@@ -456,7 +447,7 @@ void setup() {
   iotInitDisplay();
   initSecureElement();
 
-  //Helps to identify when ESP32 restarts
+  // Helps to identify when ESP32 restarts
   sessionId = esp_random();
   Serial.print("Session ID: ");
   Serial.println(sessionId);
@@ -482,6 +473,7 @@ void setup() {
   if (cmd == "FORGET") forgetCredentials();
 
   bool haveCreds = loadCredentials();
+
   if (cmd == "PROVISION" || !haveCreds) {
     if (!haveCreds) Serial.println("No credentials in NVS yet.");
     iotDisplayLines("ChillAcs", "Provisioning:", "use Serial Monitor");
@@ -544,6 +536,7 @@ void loop() {
     if (fanOn) {
       digitalWrite(IoTPins::LED_1, HIGH);  // Turns the red led on, indicating it's too hot
       digitalWrite(IoTPins::LED_3, LOW);   // Turns the green led off, indicating it's no longer cool enough
+
       // Turns fan ON
       digitalWrite(IN1, HIGH);
       digitalWrite(IN2, LOW);
@@ -554,7 +547,7 @@ void loop() {
     else {
       digitalWrite(IoTPins::LED_1, LOW);   // Turns the red led off, indicating it's cooled down
       digitalWrite(IoTPins::LED_3, HIGH);  // Turns the green led on, indicating it's cool enough
-      digitalWrite(ENA, LOW); //Turns fan OFF
+      digitalWrite(ENA, LOW); // Turns fan OFF
     }
 
     iotDisplayLines(wifiString, mqttString, bmpString, fanString);
