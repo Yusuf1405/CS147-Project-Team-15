@@ -1,7 +1,7 @@
 # T15 CS147 Project - ChillAxe
 
 Your ESP32 publishes BMP280 temperature/pressure and the knob position to your own
-**HiveMQ Cloud** broker over MQTT on port 8883 (TLS). **Node-RED** on a team laptop subscribes,
+**EMQX** broker over MQTT on port 8883 (TLS). **Node-RED** on a team laptop subscribes,
 draws a live dashboard, and raises an alert when the broker reports your device **offline**
 (its Last Will).
 
