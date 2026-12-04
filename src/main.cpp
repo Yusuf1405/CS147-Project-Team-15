@@ -95,7 +95,7 @@ void initSecureElement() {
   }
   if (!atecc.readConfigZone(false) ||
       !atecc.configLockStatus || !atecc.dataOTPLockStatus) {
-    Serial.println("ATECC608A not provisioned: ask TA, do not lock chip");
+    Serial.println("ATECC608A not provisioned");
     return;
   }
   if (!atecc.generatePublicKey(0, false)) return;
@@ -103,6 +103,7 @@ void initSecureElement() {
   eccSigning = true;
 }
 
+// ATECC608A signs payload, so we can verify traffic is actually ours
 bool signPayload(const char* payload, char sigHex[129]) {
   if (!eccSigning) return false;
   uint8_t digest[32];
