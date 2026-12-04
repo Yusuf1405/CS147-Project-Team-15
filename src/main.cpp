@@ -361,6 +361,13 @@ if (len < 0 || len >= (int)sizeof(buf)) {
   // Only send telemetry when its signature was created successfully.
   char signature[129];
   if (!signPayload(buf, signature)) return false;
+  
+  Serial.print("PUB ");
+  Serial.println(TOPIC_TELEMETRY);
+  Serial.println(buf);
+  Serial.print("SIG ");
+  Serial.println(signature);
+
   char sigMsg[200];
   snprintf(sigMsg, sizeof(sigMsg), "{\"session_id\":%lu,\"seq\":%lu,\"alg\":\"ES256\",\"sig\":\"%s\"}", (unsigned long)sessionId, (unsigned long)seqNo, signature);
   if (!mqtt.publish(TOPIC_TELEMETRY.c_str(), buf, false)) return false;
