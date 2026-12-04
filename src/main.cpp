@@ -14,17 +14,16 @@
 #include "iot_display.h"
 #include "iot_provision.h"
 
-// Lab 5: Cloud communication with MQTT over TLS.
-// Complete TODOs 1-6 (search for TODO). The project compiles before you start.
+// ChillACS: Cloud communication with MQTT over TLS.
 // Pipeline:
-//   BMP280 + pot --> ESP32 --(Wi-Fi, TLS, MQTT, port 8883)--> HiveMQ Cloud broker
+//   BMP280 + pot --> ESP32 --(Wi-Fi, TLS, MQTT, port 8883)--> EMQX Serverless broker
 //                                                               |
-//                          Node-RED on your laptop  <-----------+  (subscribes to iot/<TEAM_ID>/#)
+//                          Node-RED on your laptop  <-----------+  (subscribes to chillacs/<TEAM_ID>/#)
 //                          dashboard + offline alert
 //
-// Topics (replace T00 with your team ID):
-//   iot/T00/telemetry  JSON, every PERIOD_MS, QoS 0, not retained
-//   iot/T00/status     "online" / "offline", retained. "offline" is the Last Will:
+// Topics:
+//   chillacs/T15/telemetry  JSON, every PERIOD_MS, QoS 0, not retained
+//   chillacs/T15/status     "online" / "offline", retained. "offline" is the Last Will:
 //                      the BROKER publishes it for you when your device disappears.
 //
 // Secrets (Wi-Fi password, MQTT password) are NOT in this file. They are typed once in the
@@ -39,7 +38,6 @@
 #define IN1 26
 #define IN2 27
 
-
 #define TEAM_ID "T15"   // your team number from Canvas, e.g. "T07"
 
 constexpr uint16_t MQTT_PORT        = 8883;    // MQTT over TLS
@@ -48,7 +46,6 @@ constexpr uint32_t WIFI_RETRY_MS    = 20000;   // call WiFi.begin() again if sti
 constexpr uint32_t BACKOFF_START_MS = 1000;    // first MQTT retry after 1 s ...
 constexpr uint32_t BACKOFF_MAX_MS   = 30000;   // ... doubling up to 30 s
 
-// TODO 6 (part 1): choose the publish period and JUSTIFY it in this comment (or your README).
 //   Think about: how fast does room temperature really change? How many messages per day
 //   does your choice create (86,400,000 / PERIOD_MS)? What does the 72-hour reliability
 //   test cost at this rate? How quickly must the dashboard react?
