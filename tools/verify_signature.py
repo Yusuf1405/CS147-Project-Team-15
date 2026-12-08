@@ -2,8 +2,8 @@
 """Verify an ATECC608A (ECDSA P-256 / ES256) signature from ProjectChillACS.
 
 The device publishes:
-  iot/<TEAM_ID>/telemetry      the exact message bytes that were signed
-  iot/<TEAM_ID>/telemetry/sig  {"seq":..,"alg":"ES256","sig":"<128 hex chars = r||s>"}
+  chillacs/T15/telemetry      the exact message bytes that were signed
+  chillacs/T15/telemetry/sig  {"seq":..,"alg":"ES256","sig":"<128 hex chars = r||s>"}
 and prints its public key at boot (128 hex chars = X||Y), also retained on iot/<TEAM_ID>/pubkey.
 
 The firmware computes SHA-256(message) and the chip signs that digest with the private key
@@ -102,8 +102,7 @@ def selftest():
     priv = ec.generate_private_key(ec.SECP256R1())
     point = priv.public_key().public_bytes(serialization.Encoding.X962,
                                            serialization.PublicFormat.UncompressedPoint)
-    msg = b'{"team":"T00","seq":1,"t_ms":5000,"temp_c":22.41,"press_hpa":1012.33}'
-    digest = hashlib.sha256(msg).digest()
+    msg = b'{"session_id":3729104821,"seq":1,"temp_f":72.19,"target_f":75.0,"fan_on":false,"press_hpa":1013.25,"pot_pct":50,"rssi":-58,"uptime_s":60}'    digest = hashlib.sha256(msg).digest()
     der = priv.sign(digest, ec.ECDSA(utils.Prehashed(hashes.SHA256())))
     r, s = utils.decode_dss_signature(der)
     sig = r.to_bytes(32, "big") + s.to_bytes(32, "big")
