@@ -1,4 +1,4 @@
-# T15 CS147 Project - ChillAxe
+# T15 CS147 Project - ChillACS
 
 Your ESP32 publishes BMP280 temperature/pressure and the knob position to your own
 **EMQX** broker over MQTT on port 8883 (TLS). **Node-RED** on a team laptop subscribes,
