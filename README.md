@@ -136,7 +136,19 @@ The ESP32 continues to control the fan locally even when its cloud connection is
 | `FORGET` | Erases stored credentials and restarts the ESP32. |
 
 At startup, `PROVISION` and `FORGET` can also be entered during the three-second configuration window.
+
 ### EMQX and Node-RED Configuration 
+
+
+
+
+
+
+
+
+
+
+
 
 
 ## Hardware and Wiring
