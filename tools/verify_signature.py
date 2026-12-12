@@ -102,7 +102,8 @@ def selftest():
     priv = ec.generate_private_key(ec.SECP256R1())
     point = priv.public_key().public_bytes(serialization.Encoding.X962,
                                            serialization.PublicFormat.UncompressedPoint)
-    msg = b'{"session_id":3729104821,"seq":1,"temp_f":72.19,"target_f":75.0,"fan_on":false,"press_hpa":1013.25,"pot_pct":50,"rssi":-58,"uptime_s":60}'    digest = hashlib.sha256(msg).digest()
+    msg = b'{"session_id":3729104821,"seq":1,"temp_f":72.19,"target_f":75.0,"fan_on":false,"press_hpa":1013.25,"pot_pct":50,"rssi":-58,"uptime_s":60}'
+    digest = hashlib.sha256(msg).digest()
     der = priv.sign(digest, ec.ECDSA(utils.Prehashed(hashes.SHA256())))
     r, s = utils.decode_dss_signature(der)
     sig = r.to_bytes(32, "big") + s.to_bytes(32, "big")
