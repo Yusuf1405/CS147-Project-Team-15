@@ -22,7 +22,15 @@ BMP280 + pot -> ESP32 --Wi-Fi/TLS/MQTT:8883--> EMQX Serverless broker --> Node-R
 Serial commands: at startup `PROVISION` / `FORGET` (3 s window, press EN to reboot);
 while running `HELP`, `STATUS`, `PUB`, `PROVISION`, `FORGET`.
 
-Our device's wiring: BMP280 on I2C (SDA 21, SCL 22, 0x76), potentiometer wiper on GPIO 34, ATECC608A secure element on I2C (SDA 21, SCL 22, address 0x60), SPI OLED (SCK 18, SDA 23, CS 5, DC 16, RES 17), Red LED (GPIO 2), Green LED (GPIO 15), L293D Motor Driver & Fan (ENA 25, IN1 26, IN2 27).
+## Hardware and Wiring
+
+ChillACS uses an ESP32, BMP280 sensor, potentiometer, OLED display, red and green LEDs, ATECC608A secure element, L293D motor driver, and DC fan.
+
+### ESP32 Connections
+
+BMP280 on I2C (SDA 21, SCL 22, 0x76), potentiometer wiper on GPIO 34, ATECC608A secure element on I2C (SDA 21, SCL 22, address 0x60), SPI OLED (SCK 18, SDA 23, CS 5, DC 16, RES 17), Red LED (GPIO 2), Green LED (GPIO 15), L293D Motor Driver & Fan (ENA 25, IN1 26, IN2 27).
+
+### L293D Motor Driver
 
 L293D Pin         Connection
 -------------------------------------
@@ -35,6 +43,29 @@ Pin 7 (IN2)       GPIO 27
 Pin 8 (VCC2)      External regulated 5V motor supply
 Pin 16 (VCC1)     Regulated 5V logic supply
 
-Power Supply module should be connected to the ground and 5v rails respectively and should include the power adapter to actually power the device.
+### Power Supply
 
-**Never commit passwords.** `.gitignore` is included. Type `FORGET` before you return the kit.
+The system uses a 9V wall adapter connected to a breadboard power supply module that provides regulated 5V power to the L293D motor driver.
+
+The ESP32 can be powered separately through USB. The ESP32 and motor power supply share a common ground so the motor driver can correctly interpret the control signals.
+
+The fan receives power through the L293D rather than directly from the ESP32. The 9V adapter must not be connected directly to the fan or ESP32 GPIO pins.
+
+## Project Structure
+
+| File | Description |
+|---|---|
+| `src/main.cpp` | Main firmware containing sensor monitoring, fan control, MQTT, and security logic. |
+| `include/iot_pins.h` | ESP32 GPIO assignments and I2C device addresses. |
+| `include/iot_common.h` | Shared initialization and timing functions. |
+| `include/iot_display.h` | OLED initialization and display updates. |
+| `include/iot_provision.h` | Serial utilities for entering credentials. |
+| `include/iot_ca_certs.h` | Root CA certificate used for TLS verification. |
+| `platformio.ini` | ESP32 configuration and required libraries. |
+| `nodered/flows.json` | Node-RED dashboard and MQTT flow configuration. |
+
+## Important Security Note
+
+Never commit Wi-Fi passwords, MQTT passwords, or private keys to the repository. Credentials are entered through the Serial Monitor and stored in NVS instead of the source code.
+
+Use the `FORGET` command to erase stored credentials before returning or transferring the ESP32.
