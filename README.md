@@ -1,12 +1,42 @@
 # T15 CS147 Project - ChillACS
 
-Our ESP32 publishes BMP280 temperature/pressure and the knob position to our
-**EMQX** broker over MQTT on port 8883 (TLS). **Node-RED** on one of our team member's laptop subscribes, draws a live dashboard, and raises an alert when the broker reports our device **offline**
-(its Last Will).
+ChillACS is an IoT-based personal desk cooling system that automatically controls a fan based on room temperature.
 
+Our ESP32 publishes BMP280 temperature/pressure and the knob position to our
+**EMQX** broker over MQTT on port 8883 (TLS). **Node-RED** on one of our team member's laptop subscribes, draws a live dashboard, and raises an alert when the broker reports our device **offline** (its Last Will).
+
+```text
+BMP280 + Potentiometer
+         |
+         v
+        ESP32 ------> L293D ------> DC Fan
+         |
+         +----------> OLED + LEDs
+         |
+         | Wi-Fi / MQTT / TLS (Port 8883)
+         v
+   EMQX Serverless Broker
+         |
+         v
+      Node-RED
+   Dashboard + Alerts
 ```
-BMP280 + pot -> ESP32 --Wi-Fi/TLS/MQTT:8883--> EMQX Serverless broker --> Node-RED (dashboard + alert)
-```
+## Firmware Implementation
+
+The main program (`src/main.cpp`) manages temperature monitoring, fan control, Wi-Fi connectivity, MQTT communication, and security.
+
+### Temperature Monitoring and Fan Control
+
+The BMP280 measures temperature and atmospheric pressure. The ESP32 converts temperature readings from Celsius to Fahrenheit and compares them with the threshold selected using the potentiometer.
+
+The potentiometer adjusts the target temperature between **65°F and 85°F**.
+
+- When the temperature exceeds the threshold, the ESP32 activates the fan through the L293D motor driver and turns on the red LED.
+- When the temperature is at or below the threshold, the fan turns off and the green LED turns on.
+- The OLED displays the current temperature, threshold, fan state, and network connection information.
+
+The ESP32 updates the local fan control approximately every second, while telemetry is published every 60 seconds.
+
 
 ## Build and run
 1. Open this folder in VS Code with PlatformIO. Build once to download the libraries.
