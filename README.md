@@ -37,20 +37,88 @@ The potentiometer adjusts the target temperature between **65°F and 85°F**.
 
 The ESP32 updates the local fan control approximately every second, while telemetry is published every 60 seconds.
 
+### Main C++ Functions
 
-## Build and run
-1. Open this folder in VS Code with PlatformIO. Build once to download the libraries.
-2. Set `TEAM_ID` at the top of `src/main.cpp` (e.g. `"T07"`).
-3. Complete TODOs 1-6 in `src/main.cpp` (search for TODO). It compiles before you start.
-   Until TODO 1 and 2 are done, the board asks for credentials on every boot.
-4. Upload, open the Serial Monitor (115200). On first boot, type your Wi-Fi and EMQX
-   credentials when asked. They are stored in NVS flash, not in the code.
-5. Node-RED: import `nodered/flows.json`, set the broker host and credentials, finish the
-   two TODOs in the flow (gauge/chart, offline alert), Deploy, open
-   http://localhost:1880/dashboard/lab5
+| Function | Purpose |
+|---|---|
+| `setup()` | Initializes the ESP32, sensors, OLED, motor driver, security components, and network settings. |
+| `loop()` | Manages connectivity, sensor readings, fan control, display updates, and telemetry publishing. |
+| `Fan_Setup()` | Configures the motor driver GPIO pins and initializes the fan in the OFF state. |
+| `readPotPercent()` | Reads the potentiometer and converts its analog value to a percentage. |
+| `publishTelemetry()` | Creates a JSON message with sensor readings, signs the message, and publishes it over MQTT. |
+| `maintainWiFi()` | Monitors Wi-Fi connectivity and attempts reconnection when disconnected. |
+| `maintainMqtt()` | Maintains the MQTT connection using exponential backoff. |
+| `mqttConnect()` | Connects to the MQTT broker and publishes the device's online status. |
+| `signPayload()` | Generates a SHA-256 hash and uses the ATECC608A to sign the message. |
+| `loadCredentials()` | Retrieves Wi-Fi and MQTT credentials stored in NVS. |
+| `saveCredentials()` | Saves credentials in the ESP32's non-volatile storage. |
+| `handleCommand()` | Processes commands entered through the Serial Monitor. |
 
-Serial commands: at startup `PROVISION` / `FORGET` (3 s window, press EN to reboot);
-while running `HELP`, `STATUS`, `PUB`, `PROVISION`, `FORGET`.
+
+### Telemetry Publishing
+
+Every 60 seconds (`PERIOD_MS = 60000`), the ESP32 constructs a JSON payload containing:
+
+- Temperature in Fahrenheit
+- Target temperature
+- Atmospheric pressure
+- Potentiometer percentage
+- Fan status
+- Wi-Fi signal strength (RSSI)
+- Device uptime
+- Session ID and message sequence number
+
+The message is signed using the ATECC608A secure element before being published to the MQTT broker.
+
+## MQTT Communication and Security
+
+ChillACS uses MQTT over TLS on port 8883 to transmit data to an EMQX Serverless broker.
+
+### MQTT Topics
+
+| Topic | Purpose |
+|---|---|
+| `chillacs/T15/telemetry` | Publishes environmental readings and fan status. |
+| `chillacs/T15/telemetry/sig` | Publishes the corresponding digital signature. |
+| `chillacs/T15/pubkey` | Publishes the device's public key for signature verification. |
+| `chillacs/T15/status` | Reports whether the device is online or offline. |
+
+### Security Features
+
+- **TLS Encryption:** Uses `WiFiClientSecure` and `setCACert()` to verify the MQTT broker and encrypt communication.
+- **NVS Flash Credential Storage:** Stores Wi-Fi and MQTT credentials in non-volatile memory rather than hardcoding them into the firmware.
+- **ATECC608A Digital Signatures:** Signs telemetry using a protected private key to support verification of message authenticity and integrity.
+- **MQTT Last Will:** Allows the broker to publish an offline status when the ESP32 unexpectedly disconnects.
+- **Automatic Reconnection:** Uses Wi-Fi retries and MQTT exponential backoff to recover from network interruptions.
+
+The ESP32 continues to control the fan locally even when its cloud connection is unavailable.
+
+
+## Build and Run
+
+1. Clone the repository and open the project in VS Code with the PlatformIO extension installed.
+2. Check `platformio.ini` to verify the ESP32 board configuration and required libraries.
+3. Verify that `TEAM_ID` in `src/main.cpp` is set to `"T15"`.
+4. Connect the ESP32 to your computer using USB.
+5. Build and upload the firmware using PlatformIO.
+6. Open the Serial Monitor at **115200 baud**.
+7. On the first boot, enter the Wi-Fi SSID, Wi-Fi password, EMQX broker hostname, MQTT username, and MQTT password when prompted.
+8. Credentials are stored in NVS so they do not need to be entered again after restarting.
+9. Start Node-RED on the team's laptop, import `nodered/flows.json`, configure the MQTT broker connection, and deploy the flow.
+10. Open the Node-RED dashboard to monitor incoming readings and device status.
+
+### Serial Monitor Commands
+
+| Command | Description |
+|---|---|
+| `HELP` | Displays available commands. |
+| `STATUS` | Displays Wi-Fi status, MQTT connection state, and publishing statistics. |
+| `PUB` | Immediately publishes a telemetry message. |
+| `PUBKEY` | Displays the ATECC608A public key. |
+| `PROVISION` | Updates saved Wi-Fi and MQTT credentials. |
+| `FORGET` | Erases stored credentials and restarts the ESP32. |
+
+At startup, `PROVISION` and `FORGET` can also be entered during the three-second configuration window.
 
 ## Hardware and Wiring
 
