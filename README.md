@@ -193,7 +193,9 @@ The fan receives power through the L293D rather than directly from the ESP32. Th
 | `include/iot_provision.h` | Serial utilities for entering credentials. |
 | `include/iot_ca_certs.h` | Root CA certificate used for TLS verification. |
 | `platformio.ini` | ESP32 configuration and required libraries. |
-| `nodered/flows.json` | Node-RED dashboard and MQTT flow configuration. |
+| `nodered/flows.json` | Contains the Node-RED dashboard, temperature gauge, historical charts, MQTT subscriptions, and offline alerts. |
+| `tools/check_secrets.sh` | Checks tracked Git files for exposed Wi-Fi/MQTT credentials and insecure TLS settings before pushing code. |
+| `tools/verify_signature.py` | Verifies ATECC608A ECDSA signatures on telemetry messages using the device's public key. |
 
 ## Important Security Note
 
