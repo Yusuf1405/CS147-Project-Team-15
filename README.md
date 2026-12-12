@@ -21,6 +21,23 @@ BMP280 + Potentiometer
       Node-RED
    Dashboard + Alerts
 ```
+## Prerequisites
+Before building ChillACS, make sure you have:
+
+- ESP32 DevKit V1
+- BMP280 temperature and pressure sensor
+- ATECC608A secure element (configured for signing)
+- L293D motor driver and DC fan
+- Potentiometer, SPI OLED display, and red/green LEDs with appropriate resistors
+- Breadboard, jumper wires, and a regulated power supply
+- 9V wall adapter and USB cable
+- VS Code with the PlatformIO extension
+- An available Wi-Fi network
+- An EMQX Serverless deployment with MQTT credentials
+- Node-RED installed on a computer
+
+The ESP32 firmware is built using the Arduino framework through PlatformIO. Required C++ libraries are listed in platformio.ini.
+
 ## Firmware Implementation
 
 The main program (`src/main.cpp`) manages temperature monitoring, fan control, Wi-Fi connectivity, MQTT communication, and security.
@@ -119,6 +136,8 @@ The ESP32 continues to control the fan locally even when its cloud connection is
 | `FORGET` | Erases stored credentials and restarts the ESP32. |
 
 At startup, `PROVISION` and `FORGET` can also be entered during the three-second configuration window.
+### EMQX and Node-RED Configuration 
+
 
 ## Hardware and Wiring
 
@@ -128,18 +147,20 @@ ChillACS uses an ESP32, BMP280 sensor, potentiometer, OLED display, red and gree
 
 BMP280 on I2C (SDA 21, SCL 22, 0x76), potentiometer wiper on GPIO 34, ATECC608A secure element on I2C (SDA 21, SCL 22, address 0x60), SPI OLED (SCK 18, SDA 23, CS 5, DC 16, RES 17), Red LED (GPIO 2), Green LED (GPIO 15), L293D Motor Driver & Fan (ENA 25, IN1 26, IN2 27).
 
+All components must be connected to their appropriate power and ground connections.
+
 ### L293D Motor Driver
 
-L293D Pin         Connection
--------------------------------------
-Pin 1 (Enable)    GPIO 25
-Pin 2 (IN1)       GPIO 26
-Pin 3 (OUT1)      DC fan terminal 1
-Pins 4, 5, 12, 13 Ground (GND)
-Pin 6 (OUT2)      DC fan terminal 2
-Pin 7 (IN2)       GPIO 27
-Pin 8 (VCC2)      External regulated 5V motor supply
-Pin 16 (VCC1)     Regulated 5V logic supply
+| L293D Pin | Connection |
+|---|---|
+| Pin 1 (Enable) | ESP32 GPIO 25 |
+| Pin 2 (IN1) | ESP32 GPIO 26 |
+| Pin 3 (OUT1) | DC fan terminal 1 |
+| Pins 4, 5, 12, 13 | Ground (GND) |
+| Pin 6 (OUT2) | DC fan terminal 2 |
+| Pin 7 (IN2) | ESP32 GPIO 27 |
+| Pin 8 (VCC2) | External regulated 5V motor supply |
+| Pin 16 (VCC1) | Regulated 5V logic supply |
 
 ### Power Supply
 
