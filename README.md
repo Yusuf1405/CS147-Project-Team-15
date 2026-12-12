@@ -139,7 +139,11 @@ At startup, `PROVISION` and `FORGET` can also be entered during the three-second
 
 ### EMQX and Node-RED Configuration 
 
-
+1. In Node-RED: menu > Import > select the file `nodered/flows.json` or paste its contents > Import.
+2. Double-click the 'telemetry' MQTT-in node, click the pencil next to 'HiveMQ Cloud' or 'EMQX'.
+   Connection tab: Server = your HiveMQ cluster URL/EMQX address, Port 8883, 'Use TLS' ticked.
+   Security tab: your HiveMQ/EMQX username and password.
+3. Click Update, Done, then Deploy. Open http://localhost:1880/dashboard/chillacs
 
 
 
