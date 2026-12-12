@@ -22,6 +22,19 @@ BMP280 + pot -> ESP32 --Wi-Fi/TLS/MQTT:8883--> EMQX Serverless broker --> Node-R
 Serial commands: at startup `PROVISION` / `FORGET` (3 s window, press EN to reboot);
 while running `HELP`, `STATUS`, `PUB`, `PROVISION`, `FORGET`.
 
-Our device's wiring: BMP280 on I2C (SDA 21, SCL 22, 0x76), potentiometer wiper on GPIO 34, SPI OLED (CS 5, DC 16, RES 17), Red LED (GPIO 2), Green LED (GPIO 15), L293D Motor Driver & Fan (ENA 25, IN1 26, IN2 27).
+Our device's wiring: BMP280 on I2C (SDA 21, SCL 22, 0x76), potentiometer wiper on GPIO 34, ATECC608A secure element on I2C (SDA 21, SCL 22, address 0x60), SPI OLED (SCK 18, SDA 23, CS 5, DC 16, RES 17), Red LED (GPIO 2), Green LED (GPIO 15), L293D Motor Driver & Fan (ENA 25, IN1 26, IN2 27).
+
+L293D Pin         Connection
+-------------------------------------
+Pin 1 (Enable)    GPIO 25
+Pin 2 (IN1)       GPIO 26
+Pin 3 (OUT1)      DC fan terminal 1
+Pins 4, 5, 12, 13 Ground (GND)
+Pin 6 (OUT2)      DC fan terminal 2
+Pin 7 (IN2)       GPIO 27
+Pin 8 (VCC2)      External regulated 5V motor supply
+Pin 16 (VCC1)     Regulated 5V logic supply
+
+Power Supply module should be connected to the ground and 5v rails respectively and should include the power adapter to actually power the device.
 
 **Never commit passwords.** `.gitignore` is included. Type `FORGET` before you return the kit.
